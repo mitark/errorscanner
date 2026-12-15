@@ -1,16 +1,18 @@
 <script setup>
-import { results } from "@/useErrorScanner";
 import { computed, ref } from "vue";
 
 const props = defineProps({
   logEntry: { type: Object, required: true },
   serverName: { type: String, required: true },
   logName: { type: String, required: true },
+  results: { type: Object, required: true },
 });
 
 const active = ref(false);
 const logEntries = computed(() => {
-  return results?.[props.serverName]?.relevantLogsObject?.[props.logName] || [];
+  return (
+    props.results?.[props.serverName]?.relevantLogsObject?.[props.logName] || []
+  );
 });
 
 const hasUrlParameters = computed(() => {
@@ -23,7 +25,9 @@ if (props.logName === "catalina.out") {
 }
 
 const secondLogEntries = computed(() => {
-  return results?.[props.serverName]?.relevantLogsObject?.[secondLogName] || [];
+  return (
+    props.results?.[props.serverName]?.relevantLogsObject?.[secondLogName] || []
+  );
 });
 
 function getPreviousEntries() {
@@ -32,7 +36,7 @@ function getPreviousEntries() {
     (entry) =>
       entry.day === props.logEntry.day &&
       entry.timestamp === props.logEntry.timestamp &&
-      entry.title === props.logEntry.title
+      entry.title === props.logEntry.title,
   );
 
   for (let i = 0; i < 50; i++) {
@@ -62,7 +66,7 @@ function getFollowingEntries() {
     (entry) =>
       entry.day === props.logEntry.day &&
       entry.timestamp === props.logEntry.timestamp &&
-      entry.title === props.logEntry.title
+      entry.title === props.logEntry.title,
   );
 
   for (let i = 0; i < 50; i++) {
@@ -97,8 +101,10 @@ function getSecondLog() {
         hasUrlParameters.value
           ? `${secondLogEntry.day} ${new Date(secondLogEntry?.timestamp)
               .toLocaleString("fi-FI", { timeZone: "Europe/Helsinki" })
-              .substring(9)} ${secondLogEntry.title}\n ${secondLogEntry.stacktrace}`
-          : `${secondLogEntry.day} ${secondLogEntry.timestamp.toTimeString().substring(0, 8)} ${secondLogEntry.title}\n`
+              .substring(
+                9,
+              )} ${secondLogEntry.title}\n ${secondLogEntry.stacktrace}`
+          : `${secondLogEntry.day} ${secondLogEntry.timestamp.toTimeString().substring(0, 8)} ${secondLogEntry.title}\n`,
       );
     }
   }
@@ -112,6 +118,9 @@ function getSecondLog() {
 <template>
   <div class="expandable-container" :class="{ active: active }">
     <div class="expandable-header" @click="active = !active">
+      <p class="duplicate-counter" v-if="logEntry.duplicateCounter">
+        {{ logEntry.duplicateCounter }}
+      </p>
       <p class="timestamp">
         {{
           hasUrlParameters
@@ -123,11 +132,7 @@ function getSecondLog() {
       </p>
       <p class="entry-title">{{ logEntry.title }}</p>
     </div>
-    <div class="counter-container" @click="active = !active">
-      <p class="duplicate-counter" v-if="logEntry.duplicateCounter">
-        {{ logEntry.duplicateCounter }}
-      </p>
-    </div>
+    <div class="counter-container" @click="active = !active"></div>
     <div class="content-row">
       <div class="column">
         <h4 v-if="active">Before:</h4>
@@ -150,7 +155,6 @@ function getSecondLog() {
   text-align: left;
   outline: none;
   font-size: 1em;
-  padding: 5px;
   margin-bottom: 2px;
   background-color: var(--color-background-primary);
 }

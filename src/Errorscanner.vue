@@ -1,12 +1,17 @@
 <script setup>
 import axios from "axios";
-import { computed, onMounted, ref } from "vue";
-import DiskSpaces from "./components/DiskSpaces.vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import LogExpandables from "./components/LogExpandables.vue";
+import MemoryComponents from "./components/MemoryComponents.vue";
 import TabBar from "./components/TabBar.vue";
-import { logFiles, resetResults, results, servers, useErrorScanner } from "./useErrorScanner.js";
+import { logFiles, useErrorScanner } from "./shared/useErrorscanner.js";
 
-const Scanner = useErrorScanner();
+const results = reactive({
+  totalErrorCount: 0,
+});
+
+const servers = ["espoo", "stara", "tls", "jateasemat"];
+const Scanner = useErrorScanner(servers, results, true);
 const activeServerTab = ref(servers[0]);
 const urlParams = new URLSearchParams(window.location.search);
 
@@ -19,15 +24,16 @@ const updateTime = computed(() => {
   if (!time) {
     return "";
   } else if (urlParams.size > 0) {
-    return new Date(time).toLocaleString("fi-FI", { timeZone: "Europe/Helsinki" });
+    return new Date(time).toLocaleString("fi-FI", {
+      timeZone: "Europe/Helsinki",
+    });
   } else return time.toTimeString().substring(0, 8);
 });
 
 onMounted(async () => {
   if (urlParams.size == 0) {
-    Scanner.startScan();
+    Scanner.scanData();
   } else {
-    resetResults();
     await selectResults(urlParams);
   }
   if (servers.includes(window.location.hash.substring(1))) {
@@ -37,6 +43,7 @@ onMounted(async () => {
 
 const activeTabErrors = computed(() => {
   const errors = results[activeServerTab.value]?.relevantErrorsObject;
+  if (results.totalErrorCount == "ERR 404") return "No results found";
   if (!errors) return "Fetching...";
   return Object.values(errors).flat().length;
 });
@@ -68,13 +75,25 @@ async function selectResults(urlParams) {
         </span>
         <p class="error-count">{{ results.totalErrorCount }}</p>
       </div>
-      <TabBar v-model="activeServerTab" :servers="results.servers" :generate-refresh-button="!hasUrlParameters" />
+      <TabBar
+        v-model="activeServerTab"
+        :servers="servers"
+        :results="results"
+        :generate-refresh-button="!hasUrlParameters"
+      />
     </div>
     <div class="logview-container">
-      <DiskSpaces :serverName="activeServerTab" />
-      <h4>{{ "Total errors in " + activeServerTab + ": " + activeTabErrors }}</h4>
+      <MemoryComponents :serverName="activeServerTab" :results="results" />
+      <h4>
+        {{ "Total errors in " + activeServerTab + ": " + activeTabErrors }}
+      </h4>
       <div class="logs-container">
-        <LogExpandables :serverName="activeServerTab" v-for="logFile in logFiles" :logName="logFile" />
+        <LogExpandables
+          :serverName="activeServerTab"
+          :results="results"
+          v-for="logFile in logFiles"
+          :logName="logFile"
+        />
       </div>
     </div>
   </div>

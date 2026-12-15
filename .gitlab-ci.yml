@@ -1,0 +1,33 @@
+stages:
+    - git-pull
+    - deploy
+
+
+git-pull:
+    stage: git-pull
+    script:
+        - cd /git/js_scan_all_servers_for_errors
+        - git restore .
+        - git fetch origin
+        - git checkout "$CI_COMMIT_BRANCH"
+        - git pull
+        - npm install
+    tags:
+        - may
+
+deploy:
+    stage: deploy
+    script:
+        - cd /git/js_scan_all_servers_for_errors
+        - cp -r src/app/. /errorscanner/app
+        - cp -r src/shared/. /errorscanner/shared
+        - cp package.json /errorscanner
+        - npx vite build
+        - cp -r dist/. /errorscanner/html
+        - cd /errorscanner
+        - npm install
+        - touch /errorscanner/deploy/gitlab-runner.restart
+    rules:
+        - if: $DEPLOY == "true"
+    tags:
+        - may
