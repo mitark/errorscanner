@@ -1,16 +1,17 @@
 <script setup>
-import { computed, defineModel, ref } from "vue";
-import { results, useErrorScanner } from "../useErrorScanner.js";
-
-const active = defineModel();
-const Scanner = useErrorScanner();
-const autoRefresh = ref(false); // State for the auto-refresh checkbox
-let intervalId = null; // Variable to store the interval ID
+import { computed, defineModel, ref, watch } from "vue";
+import { useErrorScanner } from "../shared/useErrorscanner.js";
 
 const props = defineProps({
   servers: { type: Array, required: false },
+  results: { type: Object, required: true },
   generateRefreshButton: { type: Boolean, required: true },
 });
+
+const active = defineModel();
+const Scanner = useErrorScanner(props.servers, props.results, true);
+const autoRefresh = ref(false); // State for the auto-refresh checkbox
+let intervalId = null; // Variable to store the interval ID
 
 function switchServerTab(server) {
   active.value = server;
@@ -24,7 +25,7 @@ const activeIndicatorStyle = computed(() => {
 });
 
 function formErrorCount(server) {
-  const errors = results?.[server]?.relevantErrorsObject;
+  const errors = props.results?.[server]?.relevantErrorsObject;
   if (!errors) return "...";
   if (Object.values(errors).flat().length > 0) {
     return Object.values(errors).flat().length;
@@ -40,6 +41,16 @@ function toggleAutoRefresh() {
     intervalId = null;
   }
 }
+
+watch(
+  autoRefresh,
+  () => {
+    toggleAutoRefresh();
+  },
+  {
+    immediate: true,
+  },
+);
 </script>
 
 <template>
@@ -58,7 +69,7 @@ function toggleAutoRefresh() {
     <div :style="activeIndicatorStyle" class="active-indicator"></div>
   </div>
   <div v-if="props.generateRefreshButton" class="auto-refresh-container">
-    <input type="checkbox" id="auto-refresh" v-model="autoRefresh" @change="toggleAutoRefresh" />
+    <input type="checkbox" id="auto-refresh" v-model="autoRefresh" />
     <label for="auto-refresh">Auto-refresh</label>
   </div>
 </template>
